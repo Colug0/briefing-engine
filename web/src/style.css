@@ -193,31 +193,78 @@ input[type='number'] {
   gap: 0.25rem;
   align-items: center;
 }
-/* rjsf's core theme expects Bootstrap icon fonts; give its array buttons text instead. */
+/* rjsf's core theme expects Bootstrap icon fonts; give its array buttons text instead. rjsf 6 prefixes their classes with rjsf-. */
 .part .btn-add::after {
   content: '+ Add';
 }
-.part .array-item-remove::after {
+.part .rjsf-array-item-remove::after {
   content: '✕';
 }
-.part .array-item-move-up::after {
+.part .rjsf-array-item-move-up::after {
   content: '↑';
 }
-.part .array-item-move-down::after {
+.part .rjsf-array-item-move-down::after {
   content: '↓';
 }
-.part .array-item-copy {
+.part .rjsf-array-item-copy,
+.part .array-item-toolbox i {
   display: none;
 }
-.part .array-item {
+/* An item of a list: its fields side by side, the buttons at the end, level with the inputs (rjsf sets inline styles). */
+.part .rjsf-array-item {
   display: flex;
   gap: 0.5rem;
-  align-items: center;
-  margin-bottom: 0.25rem;
+  align-items: flex-end !important;
+  margin-bottom: 0.5rem;
+}
+.part .array-item-toolbox .btn-group {
+  margin-top: 0 !important;
+}
+.part .rjsf-array-item > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.part .array-item-toolbox {
+  margin-bottom: 0.5rem;
 }
 .part .array-item-toolbox .btn-group {
   display: flex;
   gap: 0.2rem;
+}
+.part .array-item-toolbox button {
+  min-width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: inherit;
+  cursor: pointer;
+}
+.part .array-item-toolbox button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.part .array-item-toolbox .btn-danger {
+  color: var(--bad);
+}
+.part-body .rjsf-array-item fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0 0.75rem;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+/* Without the numbered heading ("Paths-1") of each item. */
+.part-body .rjsf-array-item legend {
+  display: none;
+}
+/* A list spans the whole width; a hidden field takes no cell. */
+.part-body .form-group:has(> fieldset) {
+  grid-column: 1 / -1;
+}
+.part-body .hidden {
+  display: none;
 }
 :root {
   --line: #d5dbe1;
@@ -272,6 +319,26 @@ input[type='number'] {
 }
 .block-row .value {
   font-size: 1.05rem;
+}
+.history {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+}
+.history th,
+.history td {
+  padding: 0.15rem 1rem 0.15rem 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.history th[scope='row'],
+.history thead th:first-child {
+  text-align: left;
+  font-weight: 400;
+  color: var(--muted);
+}
+.history thead th {
+  font-weight: 600;
 }
 .tiles {
   display: grid;

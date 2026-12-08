@@ -170,3 +170,24 @@ export interface OvernightData {
   /** State of charge over the window (0–1, null where unknown), for a small curve. */
   soc: Array<number | null>
 }
+
+export interface PathHistoryRow {
+  /** Ship date and time the values belong to, e.g. "Mon 30 Nov" and "23:59". */
+  dateText: string
+  timeText: string
+  /** One value per path in SI units, null where the history had none. */
+  values: Array<number | null>
+  /** The same in display units. */
+  texts: Array<string | undefined>
+}
+
+export interface PathHistoryData {
+  mode: 'at' | 'daily'
+  paths: Array<{ path: string; label: string }>
+  /** Oldest first. */
+  rows: PathHistoryRow[]
+  /** E.g. "At Sun 6 Dec 18:00" or "Last 7 days at 23:59". */
+  heading: string
+  /** For "daily": one line per path with first, last, change, lowest and highest. */
+  summaries?: string[]
+}

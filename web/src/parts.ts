@@ -57,13 +57,19 @@ function show(prop: RJSFSchema, value: unknown, name: string): string | undefine
     if (!m) return `${title} ${value}`
     return `${m[1]} ${value}${m[2] === '%' ? '%' : ` ${m[2]}`}`
   }
-  if (typeof value === 'string') return value
+  if (typeof value === 'string') {
+    // A choice with a name in the schema reads as that name.
+    const names = prop.enumNames as unknown
+    const i = Array.isArray(prop.enum) ? prop.enum.indexOf(value) : -1
+    return Array.isArray(names) && i >= 0 && typeof names[i] === 'string' ? (names[i] as string) : value
+  }
   if (Array.isArray(value)) {
     if (!value.length) return undefined
     const items = prop.items as RJSFSchema | undefined
     if (items && Array.isArray(items.enum) && value.length === items.enum.length) return `${title}: all`
     if (value.every((v) => typeof v !== 'object')) return value.join(', ')
-    return `${value.length} ${title}`
+    // "1 path", not "1 paths".
+    return `${value.length} ${value.length === 1 ? title.replace(/s$/, '') : title}`
   }
   if (typeof value === 'object') {
     // A group of settings (an ntfy server): what it is, if it is on.
@@ -83,6 +89,7 @@ function show(prop: RJSFSchema, value: unknown, name: string): string | undefine
 export function summarize(schema: RJSFSchema | undefined, config: Record<string, unknown>): string {
   const props = (schema?.properties ?? {}) as Props
   return Object.entries(props)
+    .filter(([, prop]) => shown(prop, props, config))
     .map(([name, prop]) => show(prop, config[name] ?? prop.default, name))
     .filter((s): s is string => Boolean(s))
     .join(' · ')
@@ -121,4 +128,27 @@ export function withChoices(
     }
   }
   return { schema: { ...schema, properties: props }, ui: nextUi }
+}
+
+/** False for a field whose `showWhen` does not match the other fields' values. */
+function shown(prop: RJSFSchema, props: Record<string, RJSFSchema>, config: Record<string, unknown>): boolean {
+  const when = prop.showWhen as Record<string, unknown> | undefined
+  return !when || Object.entries(when).every(([k, v]) => (config[k] ?? props[k]?.default) === v)
+}
+
+/**
+ * Lists of fixed choices (weekdays, methods) as checkboxes instead of a
+ * multi-select box; `enumNames` in the schema names a field's choices, and
+ * `showWhen` hides a field unless other fields have the given values.
+ */
+export function uiSchemaFor(schema: RJSFSchema, config: Record<string, unknown> = {}): UiSchema {
+  const ui: UiSchema = {}
+  const props = (schema.properties ?? {}) as Record<string, RJSFSchema>
+  for (const [key, prop] of Object.entries(props)) {
+    const items = prop.items as RJSFSchema | undefined
+    if (prop.type === 'array' && items && Array.isArray(items.enum)) ui[key] = { 'ui:widget': 'checkboxes', 'ui:options': { inline: true } }
+    if (Array.isArray(prop.enumNames)) ui[key] = { ...ui[key], 'ui:enumNames': prop.enumNames }
+    if (!shown(prop, props, config)) ui[key] = { 'ui:widget': 'hidden' }
+  }
+  return ui
 }

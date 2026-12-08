@@ -15,7 +15,7 @@ import {
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { api, type Briefing, type Part, type TypeInfo } from './api'
-import { iconFor, summarize, withChoices, type Kind } from './parts'
+import { iconFor, summarize, uiSchemaFor, withChoices, type Kind } from './parts'
 import { useStore } from './store'
 
 type Draft = Omit<Briefing, 'id'> & { id?: string }
@@ -74,16 +74,6 @@ const SECTIONS: Array<{ kind: Kind; title: string; one: string; hint: string }> 
   { kind: 'deliveries', title: 'Where it goes', one: 'delivery', hint: '' }
 ]
 
-/** Lists of fixed choices (weekdays, methods) as checkboxes instead of a multi-select box. */
-function uiSchemaFor(schema: RJSFSchema): UiSchema {
-  const ui: UiSchema = {}
-  for (const [key, prop] of Object.entries((schema.properties ?? {}) as Record<string, RJSFSchema>)) {
-    const items = prop.items as RJSFSchema | undefined
-    if (prop.type === 'array' && items && Array.isArray(items.enum)) ui[key] = { 'ui:widget': 'checkboxes', 'ui:options': { inline: true } }
-  }
-  return ui
-}
-
 function PartCard({
   kind,
   info,
@@ -111,7 +101,7 @@ function PartCard({
 }) {
   const schema = info?.schema as RJSFSchema | undefined
   const hasFields = Boolean(schema && Object.keys((schema.properties as object) ?? {}).length)
-  const form = schema && open ? withChoices(schema, uiSchemaFor(schema), info?.choices, part.config) : undefined
+  const form = schema && open ? withChoices(schema, uiSchemaFor(schema, part.config), info?.choices, part.config) : undefined
   const Icon = iconFor(kind, part.type)
   const title = info?.title ?? `${part.type} (unknown)`
   const summary = summarize(schema, part.config) || info?.description
