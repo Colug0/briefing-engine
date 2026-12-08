@@ -98,7 +98,8 @@ export const pathHistoryContent: ContentType<Config> = {
   async fetch(ctx, config) {
     const paths = config.paths.map((p) => ({ path: p.path.trim().replace(/^vessels\.self\./, ''), label: pathLabel(p) }))
     if (!paths.length) throw new Error('no paths configured')
-    const clock = parseClock(config.time) ?? 23 * 60 + 59
+    const clock = parseClock(config.time)
+    if (clock === undefined) throw new Error(`invalid time ${config.time} (HH:MM, 00:00 to 23:59)`)
     const offset = ctx.utcOffsetMinutes()
     const now = ctx.now()
     const daily = config.mode === 'daily'

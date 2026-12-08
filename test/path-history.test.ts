@@ -116,5 +116,6 @@ describe('Signal K history block', () => {
     const empty = fakeCtx({}, { now, history: historyAt(() => [null]).api })
     await expect(pathHistoryContent.fetch(empty, { ...base, paths: [{ path: 'a.b' }] })).rejects.toThrow('no history for a.b')
     await expect(pathHistoryContent.fetch(fakeCtx({}, { now }), { ...base, paths: [{ path: 'a.b' }] })).rejects.toThrow('no history provider')
+    await expect(pathHistoryContent.fetch(empty, { ...base, time: '25:00', paths: [{ path: 'a.b' }] })).rejects.toThrow('invalid time 25:00')
   })
 })
