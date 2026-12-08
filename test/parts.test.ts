@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RJSFSchema } from '@rjsf/utils'
-import { summarize, withChoices } from '../web/src/parts.js'
+import { summarize, uiSchemaFor, withChoices } from '../web/src/parts.js'
 
 describe('summary line of a part in the editor', () => {
   const schema: RJSFSchema = {
@@ -61,5 +61,47 @@ describe('choices from the server in the editor', () => {
 
   it('leaves a field as it is when there is nothing to choose', () => {
     expect(withChoices(schema, {}, { batteries: [], battery: [] }, { batteries: ['house'] }).schema).toEqual(schema)
+  })
+})
+
+describe('editor hints in a schema', () => {
+  // enumNames and showWhen are not JSON Schema keywords, so the literal is cast.
+  const schema = {
+    type: 'object',
+    properties: {
+      mode: { type: 'string', enum: ['at', 'daily'], enumNames: ['At a time', 'Per day'], default: 'at' },
+      weekday: { type: 'string', enum: ['any', 'mon'], showWhen: { mode: 'at' }, default: 'any' },
+      days: { type: 'integer', showWhen: { mode: 'daily' }, default: 7 },
+      flags: { type: 'array', items: { type: 'string', enum: ['a', 'b'] } }
+    }
+  } as RJSFSchema
+
+  it('names the choices and shows fields for the default mode', () => {
+    const ui = uiSchemaFor(schema)
+    expect(ui.mode).toEqual({ 'ui:enumNames': ['At a time', 'Per day'] })
+    expect(ui.weekday).toBeUndefined()
+    expect(ui.days).toEqual({ 'ui:widget': 'hidden' })
+    expect(ui.flags).toEqual({ 'ui:widget': 'checkboxes', 'ui:options': { inline: true } })
+  })
+
+  it('follows the chosen mode', () => {
+    const ui = uiSchemaFor(schema, { mode: 'daily' })
+    expect(ui.weekday).toEqual({ 'ui:widget': 'hidden' })
+    expect(ui.days).toBeUndefined()
+  })
+})
+
+describe('summary with editor hints', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      mode: { type: 'string', enum: ['at', 'daily'], enumNames: ['At a time', 'Per day'], default: 'at' },
+      days: { type: 'integer', title: 'Days', showWhen: { mode: 'daily' }, default: 7 }
+    }
+  } as RJSFSchema
+
+  it('names the choice and leaves out fields of the other mode', () => {
+    expect(summarize(schema, {})).toBe('At a time')
+    expect(summarize(schema, { mode: 'daily' })).toBe('Per day · days 7')
   })
 })

@@ -5,26 +5,39 @@ import type { ContentType, Ctx, DisplayValue } from '../engine/types.js'
 import type { PathHistoryData, PathHistoryRow } from './data.js'
 import { label as keyLabel } from './helpers.js'
 
+/*
+ * `enumNames` names the choices in the editor; `showWhen` shows a field only
+ * for the given value of another field. Both are only read by the editor.
+ */
 const Schema = Type.Object({
+  mode: Type.Enum(['at', 'daily'], {
+    title: 'What to show',
+    enumNames: ['At a time of day', 'One value per day'],
+    default: 'at'
+  }),
   paths: Type.Array(
     Type.Object({
       path: Type.String({ title: 'Signal K path', description: 'Below vessels.self, e.g. electrical.solar.dailyYield', minLength: 1 }),
-      label: Type.Optional(Type.String({ title: 'Label', description: 'Shown for the value; from the path when empty' }))
+      label: Type.Optional(Type.String({ title: 'Name in the briefing', description: 'e.g. House battery; empty: from the path' }))
     }),
     { title: 'Paths', description: 'Read from the History API, so the history provider must record them.', minItems: 1, default: [] }
   ),
-  mode: Type.Enum(['at', 'daily'], {
-    title: 'What to show',
-    description: 'at: the value at one time. daily: one value per day over the last days.',
-    default: 'at'
-  }),
   time: Type.String({ title: 'Time (ship time, HH:MM)', default: '23:59', pattern: '^\\d{1,2}:\\d{2}$' }),
   weekday: Type.Enum(['any', ...WEEKDAYS], {
     title: 'Weekday',
-    description: 'Only for "at": the last time on this weekday; any = the last time on any day.',
+    description: 'The last time on this weekday; any: the last time on any day.',
+    enumNames: ['any day', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    showWhen: { mode: 'at' },
     default: 'any'
   }),
-  days: Type.Integer({ title: 'Days', description: 'Only for "daily": how many days back, e.g. 7 or 31.', default: 7, minimum: 2, maximum: 62 }),
+  days: Type.Integer({
+    title: 'Days',
+    description: 'How many days back, e.g. 7 or 31.',
+    showWhen: { mode: 'daily' },
+    default: 7,
+    minimum: 2,
+    maximum: 62
+  }),
   lookbackMinutes: Type.Integer({
     title: 'Look back (minutes)',
     description: 'The value is the last one recorded in this span before the time.',
@@ -34,7 +47,8 @@ const Schema = Type.Object({
   }),
   push: Type.Enum(['summary', 'all'], {
     title: 'Lines in push messages',
-    description: 'Only for "daily": summary = first, last, change, lowest and highest per path; all = one line per day.',
+    enumNames: ['Summary: first, last, change, lowest and highest per path', 'One line per day'],
+    showWhen: { mode: 'daily' },
     default: 'summary'
   })
 })
