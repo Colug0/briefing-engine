@@ -273,6 +273,26 @@ input[type='number'] {
 .block-row .value {
   font-size: 1.05rem;
 }
+.history {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+}
+.history th,
+.history td {
+  padding: 0.15rem 1rem 0.15rem 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.history th[scope='row'],
+.history thead th:first-child {
+  text-align: left;
+  font-weight: 400;
+  color: var(--muted);
+}
+.history thead th {
+  font-weight: 600;
+}
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));

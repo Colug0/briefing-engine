@@ -2,6 +2,7 @@ import {
   IconAlertTriangle,
   IconArrowUp,
   IconBatteryCharging,
+  IconChartLine,
   IconMoonStars,
   IconCloud,
   IconCloudFog,
@@ -26,6 +27,7 @@ import type {
   MoonData,
   OvernightData,
   PathData,
+  PathHistoryData,
   PositionData,
   StormData,
   SunData,
@@ -95,6 +97,46 @@ function Tanks({ d }: { d: TankData }) {
         ))}
       </div>
       {d.note && <p className="muted">{d.note}</p>}
+    </Row>
+  )
+}
+
+function PathHistory({ d }: { d: PathHistoryData }) {
+  const many = d.paths.length > 1
+  return (
+    <Row icon={IconChartLine} label={d.heading}>
+      {d.mode === 'at' && !many ? (
+        <span className="value">{join([d.paths[0]?.label, d.rows[0]?.texts[0] ?? 'no data'])}</span>
+      ) : (
+        <>
+          {d.summaries && <p className="muted">{d.summaries.join(' · ')}</p>}
+          <table className="history">
+            <thead>
+              <tr>
+                <th scope="col">{d.mode === 'daily' ? 'Day' : 'Path'}</th>
+                {d.mode === 'daily' ? d.paths.map((p) => <th key={p.path} scope="col">{p.label}</th>) : <th scope="col">Value</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {d.mode === 'daily'
+                ? [...d.rows].reverse().map((r) => (
+                    <tr key={r.dateText}>
+                      <th scope="row">{r.dateText}</th>
+                      {r.texts.map((t, i) => (
+                        <td key={i}>{t ?? '–'}</td>
+                      ))}
+                    </tr>
+                  ))
+                : d.paths.map((p, i) => (
+                    <tr key={p.path}>
+                      <th scope="row">{p.label}</th>
+                      <td>{d.rows[0]?.texts[i] ?? '–'}</td>
+                    </tr>
+                  ))}
+            </tbody>
+          </table>
+        </>
+      )}
     </Row>
   )
 }
@@ -269,6 +311,7 @@ const VIEWABLE: Record<string, (d: unknown) => boolean> = {
   battery: (d) => has(d, 'items', true),
   tanks: (d) => has(d, 'items', true),
   overnight: (d) => has(d, 'soc', true) && has(d, 'name'),
+  pathHistory: (d) => has(d, 'rows', true) && has(d, 'paths', true) && has(d, 'heading'),
   sun: (d) => has(d, 'now'),
   moon: (d) => has(d, 'southern'),
   tides: (d) => has(d, 'points', true),
@@ -325,6 +368,9 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
         return
       case 'overnight':
         out.push(<Overnight key={key} d={b.data as OvernightData} />)
+        return
+      case 'pathHistory':
+        out.push(<PathHistory key={key} d={b.data as PathHistoryData} />)
         return
       case 'sun':
       case 'moon':
